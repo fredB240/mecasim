@@ -67,8 +67,6 @@ def pyinstaller_args(onefile: bool) -> list[str]:
     sep = os.pathsep
     args = ["--noconfirm", "--clean", "--windowed", "--onefile" if onefile else "--onedir",
             "--name", NAME, "--icon", str(ICON),
-            # bibliothèques et exemples directement à côté de MecaSim.exe (pas de sous-dossier _internal)
-            "--contents-directory", ".",
             # OpenCASCADE : module compilé + petits paquets « proxy » (OCP.TopoDS, OCP.gp…)
             "--collect-submodules", "OCP", "--collect-binaries", "OCP",
             # 3D et courbes
@@ -77,8 +75,6 @@ def pyinstaller_args(onefile: bool) -> list[str]:
             "--hidden-import", "vtkmodules.all",
             # ressources de l'application (icône)
             "--add-data", f"{HERE / 'mecasim' / 'resources'}{sep}mecasim/resources",
-            # projets d'exemple (visibles dans le dossier de l'application)
-            "--add-data", f"{HERE / 'exemples'}{sep}exemples",
             # bibliothèques inutiles qui alourdiraient l'exécutable
             "--exclude-module", "tkinter", "--exclude-module", "PyQt5", "--exclude-module", "PyQt6",
             "--exclude-module", "PySide2", "--exclude-module", "IPython", "--exclude-module", "jupyter",
@@ -91,7 +87,12 @@ def pyinstaller_args(onefile: bool) -> list[str]:
 
 
 def copy_extras(dest: Path):
-    """Mode d'emploi à côté de l'exécutable."""
+    """Exemples et mode d'emploi à côté de l'exécutable (modifiables par l'utilisateur)."""
+    ex = dest / "exemples"
+    ex.mkdir(parents=True, exist_ok=True)
+    for f in (HERE / "exemples").iterdir():
+        if f.suffix.lower() in (".step", ".stp", ".mecasim"):
+            shutil.copy2(f, ex / f.name)
     for f in ("LISEZMOI.md",):
         if (HERE / f).exists():
             shutil.copy2(HERE / f, dest / f)
@@ -131,6 +132,7 @@ def write_config(onefile: bool):
     print(f"OK - Configuration créée : {path}")
     print("  Dans auto-py-to-exe : Paramètres > « Importer la configuration depuis un fichier JSON ».")
     print("  Ou directement : python -m auto_py_to_exe -c auto-py-to-exe-config.json")
+    print("  Après conversion, copiez le dossier exemples à côté de MecaSim.exe.")
 
 
 if __name__ == "__main__":

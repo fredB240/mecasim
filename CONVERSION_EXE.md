@@ -11,7 +11,7 @@ Ce dossier contient tout ce qu'il faut. Le script d'entrée est **`lancer_mecasi
 | 3 | `3_ouvrir_auto-py-to-exe.bat` | Ouvre auto-py-to-exe avec la configuration déjà chargée. Cliquez sur **CONVERTIR .PY EN .EXE** et attendez 5 à 15 minutes. |
 | 4 | `4_verifier_exe.bat` | Lance `MecaSim.exe --autotest`. Le résultat doit se terminer par « RÉSULTAT : OK ». |
 
-Le résultat se trouve dans **`sortie_exe\MecaSim\`** : `MecaSim.exe`, ses bibliothèques et le dossier `exemples`. Pour distribuer l'application, zippez ce dossier. Les postes élèves n'ont alors besoin ni de Python ni d'aucune installation.
+Le résultat se trouve dans **`sortie_exe\MecaSim\`** : `MecaSim.exe` et ses bibliothèques, dans le sous-dossier `_internal`. **Copiez le dossier `exemples` à côté de `MecaSim.exe`.** Pour distribuer l'application, zippez ce dossier. Les postes élèves n'ont alors besoin ni de Python ni d'aucune installation.
 
 Si vous ouvrez auto-py-to-exe vous-même, utilisez **Paramètres ▸ Importer la configuration depuis un fichier JSON** et choisissez `auto-py-to-exe-config.json`. Attention : auto-py-to-exe doit être lancé avec le Python de `.venv`, celui où MecaSim est installé ; sinon les modules ne sont pas trouvés.
 
@@ -23,9 +23,8 @@ Si vous ouvrez auto-py-to-exe vous-même, utilisez **Paramètres ▸ Importer la
 | Onefile | **One Directory**, plus rapide au lancement ; One File se décompresse à chaque démarrage (30 s à 1 min). |
 | Console Window | **Window Based**, sans console |
 | Icon | `mecasim\resources\icone.ico` |
-| Additional Files | `mecasim\resources` vers `mecasim/resources` ; `exemples` vers `exemples` |
+| Additional Files | `mecasim\resources` vers `mecasim/resources` |
 | Advanced ▸ --name | `MecaSim` |
-| Advanced ▸ --contents-directory | `.` : bibliothèques et exemples à côté de l'exe |
 | Advanced ▸ --collect-submodules | `OCP`, `pyvistaqt` |
 | Advanced ▸ --collect-binaries | `OCP` |
 | Advanced ▸ --collect-data | `pyvista` |
@@ -38,7 +37,8 @@ Deux réglages sont indispensables : `--collect-submodules OCP`, sans lequel l'i
 
 ## En cas de problème
 
-- **L'exécutable ne démarre pas :** le message d'erreur s'affiche et il est copié dans `mecasim_erreur.txt`, à côté de `MecaSim.exe`.
+- **L'exécutable ne démarre pas :** le message d'erreur s'affiche et il est copié dans `mecasim_erreur.txt`. Le déroulement du démarrage est noté dans `mecasim_journal.txt`. Les deux fichiers sont à côté de `MecaSim.exe`.
+- **Vérifier l'interface :** `MecaSim.exe --test-gui` écrit `mecasim_test_gui.txt`, qui doit se terminer par « RÉSULTAT GUI : OK ».
 - **« Module introuvable » pendant la conversion :** auto-py-to-exe n'a pas été lancé avec le Python de `.venv`. Utilisez `3_ouvrir_auto-py-to-exe.bat`.
 - **L'antivirus bloque ou supprime l'exe :** c'est fréquent avec PyInstaller. Ajoutez une exception pour le dossier `sortie_exe`.
 - **Sans auto-py-to-exe :** `python build_exe.py` fait la même conversion en ligne de commande, avec un résultat dans `dist\MecaSim`.

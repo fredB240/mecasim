@@ -47,9 +47,48 @@ def autotest():
     sys.exit(0 if ok else 1)
 
 
-def main():
+def test_gui():
+    """Vérifie que l'interface se charge (Qt, VTK, PyVista, matplotlib) : MecaSim.exe --test-gui.
+    Résultat dans mecasim_test_gui.txt. Utilisé par la compilation en ligne."""
+    import traceback
+    out = os.path.join(app_dir(), "mecasim_test_gui.txt")
+    f = open(out, "w", encoding="utf-8", buffering=1)
+
+    def w(m):
+        f.write(m + "\n")
+    ok = False
+    try:
+        os.environ.setdefault("QT_API", "pyside6")
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        from PySide6 import QtCore
+        w("PySide6 " + QtCore.qVersion() + " : QtCore OK")
+        from PySide6.QtWidgets import QApplication
+        w("QtWidgets OK")
+        app = QApplication(sys.argv)
+        w("QApplication OK (plateforme " + app.platformName() + ")")
+        import vtk
+        import vtkmodules.vtkRenderingOpenGL2  # noqa: F401
+        w("VTK " + vtk.vtkVersion.GetVTKVersion() + " : import OK")
+        import pyvista
+        import pyvistaqt  # noqa: F401
+        w("PyVista " + pyvista.__version__ + " / pyvistaqt : import OK")
+        import matplotlib.backends.backend_qtagg  # noqa: F401
+        w("matplotlib (Qt) : import OK")
+        from .gui.main_window import MainWindow  # noqa: F401
+        w("interface MecaSim : import OK")
+        ok = True
+        w("RÉSULTAT GUI : OK")
+    except BaseException:
+        w("RÉSULTAT GUI : ERREUR\n" + traceback.format_exc())
+    f.close()
+    sys.exit(0 if ok else 1)
+
+
+def main(log=lambda m: None):
     if "--autotest" in sys.argv:
         autotest()
+    if "--test-gui" in sys.argv:
+        test_gui()
     os.environ.setdefault("QT_API", "pyside6")
     if sys.platform == "win32":    # icône propre dans la barre des tâches (au lieu de celle de Python)
         try:
@@ -57,9 +96,18 @@ def main():
             ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("FBoudie.MecaSim")
         except Exception:
             pass
+    log("import de Qt...")
+    from PySide6 import QtCore
+    log("QtCore OK")
     from PySide6.QtWidgets import QApplication
     from PySide6.QtGui import QIcon
+
+    def qt_messages(mode, ctx, msg):          # messages de Qt (ex. greffon introuvable) -> journal
+        log("[Qt] " + msg)
+    QtCore.qInstallMessageHandler(qt_messages)
+    log("import de l'interface (VTK, PyVista, matplotlib)...")
     from .gui.main_window import MainWindow
+    log("interface importée")
 
     app = QApplication(sys.argv)
     try:   # boutons standard (OK, Annuler, Fermer…) en français
@@ -79,6 +127,7 @@ def main():
     app.setWindowIcon(icon)
     w = MainWindow()
     w.show()
+    log("fenêtre affichée")
     if len(sys.argv) > 1:
         arg = sys.argv[1]
         if arg.lower().endswith((".mecasim", ".json")):
