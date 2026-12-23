@@ -1,0 +1,47 @@
+# Compilation de MecaSim.exe sur un serveur Windows de GitHub (GitHub Actions).
+name: Compiler MecaSim.exe
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    env:
+      PYTHONUTF8: "1"
+      PYTHONIOENCODING: "utf-8"
+    timeout-minutes: 60
+    steps:
+      - name: Récupérer les fichiers
+        uses: actions/checkout@v4
+
+      - name: Installer Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Installer MecaSim et PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pyinstaller
+
+      - name: Compiler MecaSim.exe
+        run: python build_exe.py
+
+      - name: Vérifier l'exécutable (autotest)
+        shell: pwsh
+        run: |
+          Start-Process -FilePath "dist\MecaSim\MecaSim.exe" -ArgumentList "--autotest" -Wait
+          Get-Content "dist\MecaSim\mecasim_autotest.txt" -Encoding UTF8
+          if (-not (Select-String -Path "dist\MecaSim\mecasim_autotest.txt" -Pattern "SULTAT : OK" -Quiet)) { exit 1 }
+          Remove-Item "dist\MecaSim\mecasim_autotest.txt"
+
+      - name: Mettre MecaSim à disposition (zip)
+        uses: actions/upload-artifact@v4
+        with:
+          name: MecaSim-Windows
+          path: dist/MecaSim
+          retention-days: 7
+          compression-level: 9
