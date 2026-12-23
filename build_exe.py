@@ -80,6 +80,12 @@ def pyinstaller_args(onefile: bool) -> list[str]:
             "--exclude-module", "PySide2", "--exclude-module", "IPython", "--exclude-module", "jupyter",
             "--exclude-module", "trame", "--exclude-module", "pytest",
             "--exclude-module", "mypy", "--exclude-module", "gi"]
+    if os.name == "nt":                             # runtime Visual C++ embarqué (postes sans vc_redist)
+        sys32 = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32"
+        for n in ("msvcp140.dll", "msvcp140_1.dll", "msvcp140_2.dll", "msvcp140_atomic_wait.dll",
+                  "vcruntime140.dll", "vcruntime140_1.dll", "concrt140.dll"):
+            if (sys32 / n).exists():
+                args += ["--add-binary", f"{sys32 / n}{sep}."]
     for libs in ocp_libs():                         # DLL d'OpenCASCADE (ou .so sous Linux)
         args += ["--add-binary", f"{libs}{sep}{libs.name}"]
     args.append(str(SCRIPT))

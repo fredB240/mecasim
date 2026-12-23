@@ -62,7 +62,46 @@ def log(msg):
         JOURNAL.write(msg + "\n")
 
 
+def diagnostic_dll():
+    """Après un « DLL load failed » : indique quelles bibliothèques Windows ne se chargent pas."""
+    if sys.platform != "win32":
+        return ""
+    import ctypes
+    import platform
+    base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+    lignes = ["", "--- Diagnostic des bibliothèques ---",
+              "Windows " + platform.version() + " (" + platform.machine() + ")"]
+    systeme = ["msvcp140.dll", "msvcp140_1.dll", "msvcp140_2.dll", "vcruntime140.dll", "vcruntime140_1.dll",
+               "ucrtbase.dll", "d3d11.dll", "dxgi.dll", "opengl32.dll"]
+    for nom in systeme:
+        try:
+            ctypes.WinDLL(nom)
+            lignes.append("OK        " + nom)
+        except OSError:
+            lignes.append("MANQUANTE " + nom)
+    for rel in (r"PySide6\Qt6Core.dll", r"shiboken6\shiboken6.abi3.dll", r"PySide6\pyside6.abi3.dll",
+                r"PySide6\Qt6Gui.dll", r"PySide6\Qt6Widgets.dll"):
+        chemin = os.path.join(base, rel)
+        if not os.path.exists(chemin):
+            lignes.append("ABSENTE   " + rel + "  (fichier supprimé par l'antivirus ?)")
+            continue
+        try:
+            ctypes.WinDLL(chemin)
+            lignes.append("OK        " + rel)
+        except OSError as e:
+            lignes.append("ÉCHEC     " + rel + " : " + str(e))
+    if any(l.startswith("MANQUANTE msvcp") or l.startswith("MANQUANTE vcruntime") for l in lignes):
+        lignes.append("=> Installer le runtime Microsoft Visual C++ 2015-2022 (x64) : "
+                      "https://aka.ms/vs/17/release/vc_redist.x64.exe")
+    return "\n".join(lignes)
+
+
 def erreur(msg):
+    if "DLL load failed" in msg:
+        try:
+            msg += "\n" + diagnostic_dll()
+        except Exception as e:
+            msg += "\n(diagnostic impossible : " + str(e) + ")"
     log("ERREUR :\n" + msg)
     """Affiche l'erreur de démarrage, même sans console (version .exe) ; copie dans mecasim_erreur.txt."""
     base = os.path.dirname(sys.executable if getattr(sys, "frozen", False) else os.path.abspath(__file__))
@@ -74,7 +113,7 @@ def erreur(msg):
     try:
         from PySide6.QtWidgets import QApplication, QMessageBox
         app = QApplication.instance() or QApplication(sys.argv)
-        QMessageBox.critical(None, "MecaSim", "Erreur au démarrage :\n\n" + msg[-1500:])
+        QMessageBox.critical(None, "MecaSim", "Erreur au démarrage :\n\n" + msg[-2500:])
         return
     except Exception:
         pass
