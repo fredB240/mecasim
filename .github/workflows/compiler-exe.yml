@@ -1,4 +1,6 @@
 # Compilation de MecaSim.exe sur un serveur Windows de GitHub (GitHub Actions).
+# Lancement : onglet « Actions » ▸ « Compiler MecaSim.exe » ▸ « Run workflow ».
+# Résultat : en bas de la page de l'exécution, rubrique « Artifacts » ▸ MecaSim-Windows.
 name: Compiler MecaSim.exe
 
 on:
@@ -27,16 +29,32 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt pyinstaller
 
+      - name: Vérifier l'interface avant compilation
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python lancer_mecasim.py --test-gui; Get-Content mecasim_test_gui.txt -Encoding UTF8
+
       - name: Compiler MecaSim.exe
         run: python build_exe.py
 
-      - name: Vérifier l'exécutable (autotest)
+      - name: Vérifier les calculs de l'exécutable (autotest)
         shell: pwsh
         run: |
           Start-Process -FilePath "dist\MecaSim\MecaSim.exe" -ArgumentList "--autotest" -Wait
           Get-Content "dist\MecaSim\mecasim_autotest.txt" -Encoding UTF8
           if (-not (Select-String -Path "dist\MecaSim\mecasim_autotest.txt" -Pattern "SULTAT : OK" -Quiet)) { exit 1 }
           Remove-Item "dist\MecaSim\mecasim_autotest.txt"
+
+      - name: Vérifier l'interface de l'exécutable (Qt, VTK)
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          Start-Process -FilePath "dist\MecaSim\MecaSim.exe" -ArgumentList "--test-gui" -Wait
+          if (Test-Path "dist\MecaSim\mecasim_test_gui.txt") { Get-Content "dist\MecaSim\mecasim_test_gui.txt" -Encoding UTF8 }
+          if (Test-Path "dist\MecaSim\mecasim_journal.txt") { Get-Content "dist\MecaSim\mecasim_journal.txt" -Encoding UTF8 }
+          if (-not (Select-String -Path "dist\MecaSim\mecasim_test_gui.txt" -Pattern "GUI : OK" -Quiet)) { exit 1 }
+          Remove-Item "dist\MecaSim\mecasim_test_gui.txt", "dist\MecaSim\mecasim_journal.txt" -ErrorAction SilentlyContinue
 
       - name: Mettre MecaSim à disposition (zip)
         uses: actions/upload-artifact@v4
