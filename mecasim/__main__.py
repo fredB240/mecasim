@@ -58,11 +58,11 @@ def test_gui():
         f.write(m + "\n")
     ok = False
     try:
-        os.environ.setdefault("QT_API", "pyside6")
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-        from PySide6 import QtCore
-        w("PySide6 " + QtCore.qVersion() + " : QtCore OK")
-        from PySide6.QtWidgets import QApplication
+        from . import qtcompat
+        from qtpy import QtCore
+        w(qtcompat.API_NAME + " (Qt " + QtCore.qVersion() + ") : QtCore OK")
+        from qtpy.QtWidgets import QApplication
         w("QtWidgets OK")
         app = QApplication(sys.argv)
         w("QApplication OK (plateforme " + app.platformName() + ")")
@@ -89,18 +89,18 @@ def main(log=lambda m: None):
         autotest()
     if "--test-gui" in sys.argv:
         test_gui()
-    os.environ.setdefault("QT_API", "pyside6")
+    from . import qtcompat                  # PySide6 (Qt 6) ou PyQt5 (Qt 5) selon ce qui est installé
     if sys.platform == "win32":    # icône propre dans la barre des tâches (au lieu de celle de Python)
         try:
             import ctypes
             ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("FBoudie.MecaSim")
         except Exception:
             pass
-    log("import de Qt...")
-    from PySide6 import QtCore
+    log("import de Qt (" + os.environ.get("QT_API", "?") + ")...")
+    from qtpy import QtCore
     log("QtCore OK")
-    from PySide6.QtWidgets import QApplication
-    from PySide6.QtGui import QIcon
+    from qtpy.QtWidgets import QApplication
+    from qtpy.QtGui import QIcon
 
     def qt_messages(mode, ctx, msg):          # messages de Qt (ex. greffon introuvable) -> journal
         log("[Qt] " + msg)
@@ -111,9 +111,9 @@ def main(log=lambda m: None):
 
     app = QApplication(sys.argv)
     try:   # boutons standard (OK, Annuler, Fermer…) en français
-        from PySide6.QtCore import QTranslator, QLibraryInfo, QLocale
+        from qtpy.QtCore import QTranslator, QLibraryInfo, QLocale
         tr = QTranslator(app)
-        if tr.load(QLocale(QLocale.French), "qtbase", "_", QLibraryInfo.path(QLibraryInfo.TranslationsPath)):
+        if tr.load(QLocale(QLocale.French), "qtbase", "_", qtcompat.translations_dir()):
             app.installTranslator(tr)
     except Exception:
         pass

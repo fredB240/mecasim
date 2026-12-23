@@ -44,7 +44,8 @@ def chemins_dll():
     if not (getattr(sys, "frozen", False) and sys.platform == "win32"):
         return
     base = getattr(sys, "_MEIPASS", os.path.dirname(sys.executable))
-    for sub in ("", "PySide6", "shiboken6", "cadquery_ocp.libs", "OCP", "vtkmodules", "vtk.libs"):
+    for sub in ("", "PySide6", "shiboken6", os.path.join("PyQt5", "Qt5", "bin"), "cadquery_ocp.libs", "OCP",
+                "vtkmodules", "vtk.libs"):
         d = os.path.join(base, sub)
         if os.path.isdir(d):
             try:
@@ -80,9 +81,12 @@ def diagnostic_dll():
         except OSError:
             lignes.append("MANQUANTE " + nom)
     for rel in (r"PySide6\Qt6Core.dll", r"shiboken6\shiboken6.abi3.dll", r"PySide6\pyside6.abi3.dll",
-                r"PySide6\Qt6Gui.dll", r"PySide6\Qt6Widgets.dll"):
+                r"PySide6\Qt6Gui.dll", r"PySide6\Qt6Widgets.dll", r"PyQt5\Qt5\bin\Qt5Core.dll",
+                r"PyQt5\Qt5\bin\Qt5Gui.dll", r"PyQt5\Qt5\bin\Qt5Widgets.dll"):
         chemin = os.path.join(base, rel)
         if not os.path.exists(chemin):
+            if not os.path.isdir(os.path.dirname(chemin)):
+                continue
             lignes.append("ABSENTE   " + rel + "  (fichier supprimé par l'antivirus ?)")
             continue
         try:
@@ -90,6 +94,13 @@ def diagnostic_dll():
             lignes.append("OK        " + rel)
         except OSError as e:
             lignes.append("ÉCHEC     " + rel + " : " + str(e))
+    try:
+        build = sys.getwindowsversion().build
+    except Exception:
+        build = 99999
+    if build < 17763 and any("Qt6" in l and l.startswith("ÉCHEC") for l in lignes):
+        lignes.append("=> Windows 10 antérieur à la version 1809 : Qt 6 ne peut pas fonctionner. "
+                      "Utiliser la version de MecaSim pour Windows ancien (Qt 5), zip « MecaSim-Windows-ancien ».")
     if any(l.startswith("MANQUANTE msvcp") or l.startswith("MANQUANTE vcruntime") for l in lignes):
         lignes.append("=> Installer le runtime Microsoft Visual C++ 2015-2022 (x64) : "
                       "https://aka.ms/vs/17/release/vc_redist.x64.exe")
@@ -111,7 +122,8 @@ def erreur(msg):
     except OSError:
         pass
     try:
-        from PySide6.QtWidgets import QApplication, QMessageBox
+        import mecasim.qtcompat  # noqa: F401
+        from qtpy.QtWidgets import QApplication, QMessageBox
         app = QApplication.instance() or QApplication(sys.argv)
         QMessageBox.critical(None, "MecaSim", "Erreur au démarrage :\n\n" + msg[-2500:])
         return

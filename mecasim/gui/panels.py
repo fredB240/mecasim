@@ -1,9 +1,11 @@
 """Panneaux de l'interface : édition de liaison, propriétés de pièce, simulation."""
 from __future__ import annotations
 
-from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QColor
-from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QFormLayout, QComboBox, QLabel,
+from .. import qtcompat  # noqa: F401  (choix PySide6 / PyQt5)
+from ..qtcompat import set_row_visible
+from qtpy.QtCore import Qt, Signal
+from qtpy.QtGui import QColor
+from qtpy.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QFormLayout, QComboBox, QLabel,
                                QPushButton, QCheckBox, QDoubleSpinBox, QLineEdit, QGroupBox, QDialog,
                                QDialogButtonBox, QColorDialog, QSpinBox, QSlider, QStackedWidget, QMessageBox)
 
@@ -307,12 +309,12 @@ class JointPanel(QWidget):
         self.fri.setVisible(rot or tr)
         if not (rot or tr):
             self.fri.setChecked(False)
-        self.fform.setRowVisible(self.f_rot_lbl, rot)
-        self.fform.setRowVisible(self.f_tr_lbl, tr)
+        set_row_visible(self.fform, self.f_rot_lbl, rot)
+        set_row_visible(self.fform, self.f_tr_lbl, tr)
         for w in self.frows["rot"]:
-            self.fform.setRowVisible(w, rot)
+            set_row_visible(self.fform, w, rot)
         for w in self.frows["tr"]:
-            self.fform.setRowVisible(w, tr)
+            set_row_visible(self.fform, w, tr)
         self._unit_changed()
 
     def _red_info(self, *_):
@@ -387,7 +389,7 @@ class JointPanel(QWidget):
             w.blockSignals(False)
         self._tmode_prev = self.tmode.currentData()
         for w, show in ((self.tV, vit), (self.tpal, vit), (self.tD, not vit), (self.tT, not vit)):
-            f.setRowVisible(w, show)
+            set_row_visible(f, w, show)
         self._trap_info()
 
     def _trap_info(self, *_):
@@ -748,7 +750,7 @@ class MovePanel(QWidget):
         lay.addWidget(hl)
 
         gt = QGroupBox("Pas à pas (axes globaux, rotation autour du CdG)")
-        from PySide6.QtWidgets import QGridLayout
+        from qtpy.QtWidgets import QGridLayout
         g = QGridLayout(gt)
         self.dt = QDoubleSpinBox(); self.dt.setRange(0.001, 1e5); self.dt.setValue(5.0); self.dt.setSuffix(" mm")
         self.dr = QDoubleSpinBox(); self.dr.setRange(0.01, 360); self.dr.setValue(15.0); self.dr.setSuffix(" °")

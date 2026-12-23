@@ -2,12 +2,13 @@
 from __future__ import annotations
 
 import numpy as np
+from .. import qtcompat  # noqa: F401  (choix PySide6 / PyQt5)
 import matplotlib
 matplotlib.use("QtAgg")
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg, NavigationToolbar2QT
 from matplotlib.figure import Figure
-from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import (QWidget, QHBoxLayout, QVBoxLayout, QTreeWidget, QTreeWidgetItem, QComboBox,
+from qtpy.QtCore import Qt, Signal
+from qtpy.QtWidgets import (QWidget, QHBoxLayout, QVBoxLayout, QTreeWidget, QTreeWidgetItem, QComboBox,
                                QLabel, QPushButton, QSplitter, QFileDialog, QCheckBox, QMessageBox)
 
 matplotlib.rcParams.update({"font.size": 8, "axes.titlesize": 8, "legend.fontsize": 7,

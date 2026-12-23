@@ -30,6 +30,10 @@ for _f in (sys.stdout, sys.stderr):
         pass
 
 HERE = Path(__file__).resolve().parent
+# Qt 6 (PySide6, Windows 10 1809 et plus récent) ou Qt 5 (PyQt5, Windows 7 à Windows 10 1607…)
+QT = os.environ.get("MECASIM_QT", "pyside6").lower()
+if QT not in ("pyside6", "pyqt5"):
+    sys.exit("MECASIM_QT doit valoir pyside6 ou pyqt5")
 NAME = "MecaSim"
 SCRIPT = HERE / "lancer_mecasim.py"
 ICON = HERE / "mecasim" / "resources" / "icone.ico"
@@ -42,7 +46,8 @@ def site_dir(module: str) -> Path:
 
 def check_deps():
     missing = []
-    for m in ("OCP", "PySide6", "pyvista", "pyvistaqt", "vtkmodules", "matplotlib", "numpy"):
+    for m in ("OCP", "PySide6" if QT == "pyside6" else "PyQt5", "qtpy", "pyvista", "pyvistaqt", "vtkmodules",
+              "matplotlib", "numpy"):
         try:
             __import__(m)
         except ImportError:
@@ -71,13 +76,12 @@ def pyinstaller_args(onefile: bool) -> list[str]:
             "--collect-submodules", "OCP", "--collect-binaries", "OCP",
             # 3D et courbes
             "--collect-data", "pyvista", "--collect-submodules", "pyvistaqt",
-            "--hidden-import", "matplotlib.backends.backend_qtagg",
+            "--hidden-import", "matplotlib.backends.backend_qtagg", "--hidden-import", "qtpy",
             "--hidden-import", "vtkmodules.all",
             # ressources de l'application (icône)
             "--add-data", f"{HERE / 'mecasim' / 'resources'}{sep}mecasim/resources",
             # bibliothèques inutiles qui alourdiraient l'exécutable
-            "--exclude-module", "tkinter", "--exclude-module", "PyQt5", "--exclude-module", "PyQt6",
-            "--exclude-module", "PySide2", "--exclude-module", "IPython", "--exclude-module", "jupyter",
+            "--exclude-module", "tkinter", "--exclude-module", "PyQt6", "--exclude-module", "PySide2", "--exclude-module", "IPython", "--exclude-module", "jupyter",
             "--exclude-module", "trame", "--exclude-module", "pytest",
             "--exclude-module", "mypy", "--exclude-module", "gi"]
     if os.name == "nt":                             # runtime Visual C++ embarqué (postes sans vc_redist)
@@ -86,6 +90,11 @@ def pyinstaller_args(onefile: bool) -> list[str]:
                   "vcruntime140.dll", "vcruntime140_1.dll", "concrt140.dll"):
             if (sys32 / n).exists():
                 args += ["--add-binary", f"{sys32 / n}{sep}."]
+    if QT == "pyside6":                             # une seule version de Qt dans l'exécutable
+        args += ["--exclude-module", "PyQt5"]
+    else:
+        args += ["--exclude-module", "PySide6", "--exclude-module", "shiboken6",
+                 "--hidden-import", "PyQt5.QtSvg", "--hidden-import", "PyQt5.sip"]
     for libs in ocp_libs():                         # DLL d'OpenCASCADE (ou .so sous Linux)
         args += ["--add-binary", f"{libs}{sep}{libs.name}"]
     args.append(str(SCRIPT))

@@ -6,9 +6,10 @@ import time
 import traceback
 
 import numpy as np
-from PySide6.QtCore import Qt, QTimer, QUrl
-from PySide6.QtGui import QAction, QKeySequence
-from PySide6.QtWidgets import (QMainWindow, QDockWidget, QTreeWidget, QTreeWidgetItem, QFileDialog,
+from .. import qtcompat  # noqa: F401  (choix PySide6 / PyQt5)
+from qtpy.QtCore import Qt, QTimer, QUrl
+from qtpy.QtGui import QAction, QKeySequence
+from qtpy.QtWidgets import (QMainWindow, QDockWidget, QTreeWidget, QTreeWidgetItem, QFileDialog,
                                QMessageBox, QMenu, QProgressDialog, QTextBrowser, QApplication,
                                QScrollArea)
 
@@ -120,7 +121,7 @@ class MainWindow(QMainWindow):
         d3.setWidget(self.sim)
         self.addDockWidget(Qt.LeftDockWidgetArea, d3)
         self.splitDockWidget(self.model_dock, d3, Qt.Vertical)
-        from PySide6.QtWidgets import QToolBar
+        from qtpy.QtWidgets import QToolBar
         atb = QToolBar("Animation", self)
         atb.setObjectName("animation")
         atb.setMovable(False)
@@ -386,7 +387,7 @@ class MainWindow(QMainWindow):
             it.setFlags(it.flags() | Qt.ItemIsUserCheckable)
             it.setCheckState(0, Qt.Checked if b.visible else Qt.Unchecked)
             it.setToolTip(0, "Case = visibilité ; double-clic = propriétés ; clic droit = menu")
-            from PySide6.QtGui import QColor, QBrush
+            from qtpy.QtGui import QColor, QBrush
             it.setForeground(1, QBrush(QColor("#b05000" if b.fixed else "#555")))
         rj = QTreeWidgetItem(self.tree, [f"Liaisons ({len(self.mech.joints)})", ""])
         for k, j in enumerate(self.mech.joints):

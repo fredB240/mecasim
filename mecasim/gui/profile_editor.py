@@ -2,12 +2,13 @@
 from __future__ import annotations
 
 import numpy as np
+from .. import qtcompat  # noqa: F401  (choix PySide6 / PyQt5)
 import matplotlib
 matplotlib.use("QtAgg")
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 from matplotlib.figure import Figure
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QTableWidget, QTableWidgetItem, QPushButton,
+from qtpy.QtCore import Qt
+from qtpy.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QTableWidget, QTableWidgetItem, QPushButton,
                                QLabel, QDialogButtonBox, QCheckBox, QDoubleSpinBox, QHeaderView, QSplitter,
                                QWidget, QFormLayout, QMessageBox)
 

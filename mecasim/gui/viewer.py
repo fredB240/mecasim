@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 import numpy as np
+from .. import qtcompat  # noqa: F401  (choix PySide6 / PyQt5)
+from ..qtcompat import pos as _pos
 import pyvista as pv
 import vtk
 from pyvistaqt import QtInteractor
-from PySide6.QtCore import Signal, QObject, Qt
+from qtpy.QtCore import Signal, QObject, Qt
 
 from ..model import Mechanism, Joint
 
@@ -284,15 +286,15 @@ class Viewer(QtInteractor):
     # --- événements souris Qt (les observateurs VTK ne reçoivent pas le relâchement du bouton)
     def mousePressEvent(self, ev):
         if ev.button() == Qt.LeftButton:
-            self._press = ev.position()
+            self._press = _pos(ev)
             if self.move_mode and self.mech:
-                hit = self.pick_at(ev.position())
+                hit = self.pick_at(_pos(ev))
                 if hit is not None:
                     k = hit[0]
                     if k != self.move_body:
                         self.move_body = k
                         self.refresh_colors()
-                    self._drag = dict(body=k, P=hit[3].copy(), pos=ev.position(), moved=False)
+                    self._drag = dict(body=k, P=hit[3].copy(), pos=_pos(ev), moved=False)
                     self.emitter.moving.emit(k)
                     ev.accept()
                     return
@@ -315,18 +317,18 @@ class Viewer(QtInteractor):
             return
         super().mouseReleaseEvent(ev)
         if ev.button() == Qt.LeftButton and self._press is not None:
-            dp = ev.position() - self._press
+            dp = _pos(ev) - self._press
             self._press = None
             if abs(dp.x()) + abs(dp.y()) <= 4:
-                hit = self.pick_at(ev.position())
+                hit = self.pick_at(_pos(ev))
                 if hit is not None:
                     self.emitter.picked.emit(*hit)
 
     def _drag_to(self, ev):
         d = self._drag
         b = self.mech.bodies[d["body"]]
-        dx = ev.position().x() - d["pos"].x()
-        dy = ev.position().y() - d["pos"].y()
+        dx = _pos(ev).x() - d["pos"].x()
+        dy = _pos(ev).y() - d["pos"].y()
         if abs(dx) + abs(dy) < 1:
             return
         mods = ev.modifiers()
@@ -344,14 +346,14 @@ class Viewer(QtInteractor):
             ren.SetWorldPoint(*d["P"], 1.0)
             ren.WorldToDisplay()
             z = ren.GetDisplayPoint()[2]
-            x, y = self._display_xy(ev.position())
+            x, y = self._display_xy(_pos(ev))
             ren.SetDisplayPoint(x, y, z)
             ren.DisplayToWorld()
             W = np.array(ren.GetWorldPoint())
             P = W[:3] / (W[3] if abs(W[3]) > 1e-12 else 1.0)
             b.r = b.r + (P - d["P"])
             d["P"] = P
-        d["pos"] = ev.position()
+        d["pos"] = _pos(ev)
         d["moved"] = True
         self.update_poses()
 
