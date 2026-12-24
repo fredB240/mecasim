@@ -45,9 +45,14 @@ jobs:
           python -m pip install -r ${{ matrix.requirements }} pyinstaller
 
       - name: Vérifier l'interface avant compilation
+        shell: pwsh
         env:
-          QT_QPA_PLATFORM: offscreen
-        run: python lancer_mecasim.py --test-gui; Get-Content mecasim_test_gui.txt -Encoding UTF8
+          QT_DEBUG_PLUGINS: "1"
+        run: |
+          python lancer_mecasim.py --test-gui 2>&1 | Select-Object -Last 40
+          $code = $LASTEXITCODE
+          if (Test-Path mecasim_test_gui.txt) { Get-Content mecasim_test_gui.txt -Encoding UTF8 }
+          exit $code
 
       - name: Compiler MecaSim.exe
         run: python build_exe.py
@@ -55,17 +60,17 @@ jobs:
       - name: Vérifier les calculs de l'exécutable (autotest)
         shell: pwsh
         run: |
-          Start-Process -FilePath "dist\MecaSim\MecaSim.exe" -ArgumentList "--autotest" -Wait
+          $p = Start-Process -FilePath "dist\MecaSim\MecaSim.exe" -ArgumentList "--autotest" -PassThru
+          if (-not $p.WaitForExit(300000)) { Stop-Process -Id $p.Id -Force; Write-Host "Bloqué plus de 5 min"; exit 1 }
           Get-Content "dist\MecaSim\mecasim_autotest.txt" -Encoding UTF8
           if (-not (Select-String -Path "dist\MecaSim\mecasim_autotest.txt" -Pattern "SULTAT : OK" -Quiet)) { exit 1 }
           Remove-Item "dist\MecaSim\mecasim_autotest.txt"
 
       - name: Vérifier l'interface de l'exécutable (Qt, VTK)
         shell: pwsh
-        env:
-          QT_QPA_PLATFORM: offscreen
         run: |
-          Start-Process -FilePath "dist\MecaSim\MecaSim.exe" -ArgumentList "--test-gui" -Wait
+          $p = Start-Process -FilePath "dist\MecaSim\MecaSim.exe" -ArgumentList "--test-gui" -PassThru
+          if (-not $p.WaitForExit(300000)) { Stop-Process -Id $p.Id -Force; Write-Host "Bloqué plus de 5 min" }
           if (Test-Path "dist\MecaSim\mecasim_test_gui.txt") { Get-Content "dist\MecaSim\mecasim_test_gui.txt" -Encoding UTF8 }
           if (Test-Path "dist\MecaSim\mecasim_journal.txt") { Get-Content "dist\MecaSim\mecasim_journal.txt" -Encoding UTF8 }
           if (-not (Select-String -Path "dist\MecaSim\mecasim_test_gui.txt" -Pattern "GUI : OK" -Quiet)) { exit 1 }
