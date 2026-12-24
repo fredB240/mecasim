@@ -58,12 +58,16 @@ def test_gui():
         f.write(m + "\n")
     ok = False
     try:
-        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
         from . import qtcompat
         from qtpy import QtCore
         w(qtcompat.API_NAME + " (Qt " + QtCore.qVersion() + ") : QtCore OK")
         from qtpy.QtWidgets import QApplication
         w("QtWidgets OK")
+
+        def qt_msg(mode, ctx, msg):            # messages de Qt (y compris erreur fatale) -> fichier
+            w("[Qt] " + msg)
+        QtCore.qInstallMessageHandler(qt_msg)
+        w("plateforme demandée : " + (os.environ.get("QT_QPA_PLATFORM") or "par défaut"))
         app = QApplication(sys.argv)
         w("QApplication OK (plateforme " + app.platformName() + ")")
         import vtk
