@@ -65,7 +65,10 @@ def test_gui():
         w("QtWidgets OK")
 
         def qt_msg(mode, ctx, msg):            # messages de Qt (y compris erreur fatale) -> fichier
-            w("[Qt] " + msg)
+            try:
+                w("[Qt] " + msg)
+            except Exception:                  # fichier déjà fermé (messages émis à la fermeture de Qt)
+                pass
         QtCore.qInstallMessageHandler(qt_msg)
         w("plateforme demandée : " + (os.environ.get("QT_QPA_PLATFORM") or "par défaut"))
         app = QApplication(sys.argv)
@@ -84,6 +87,11 @@ def test_gui():
         w("RÉSULTAT GUI : OK")
     except BaseException:
         w("RÉSULTAT GUI : ERREUR\n" + traceback.format_exc())
+    try:
+        from qtpy import QtCore as _QC
+        _QC.qInstallMessageHandler(None)       # plus aucun message vers le fichier avant sa fermeture
+    except Exception:
+        pass
     f.close()
     sys.exit(0 if ok else 1)
 
@@ -107,7 +115,10 @@ def main(log=lambda m: None):
     from qtpy.QtGui import QIcon
 
     def qt_messages(mode, ctx, msg):          # messages de Qt (ex. greffon introuvable) -> journal
-        log("[Qt] " + msg)
+        try:
+            log("[Qt] " + msg)
+        except Exception:
+            pass
     QtCore.qInstallMessageHandler(qt_messages)
     log("import de l'interface (VTK, PyVista, matplotlib)...")
     from .gui.main_window import MainWindow
