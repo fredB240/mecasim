@@ -2,7 +2,7 @@
 numpy>=1.24
 scipy>=1.10
 cadquery-ocp>=7.8,<9
-PyQt5>=5.15.9
+PyQt5==5.15.11      # la 5.15.12 plante au démarrage de Qt (QApplication)
 qtpy>=2.0
 pyvista>=0.43
 pyvistaqt>=0.11
