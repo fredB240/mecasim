@@ -47,8 +47,6 @@ jobs:
       - name: Vérifier l'interface avant compilation
         timeout-minutes: 5
         shell: pwsh
-        env:
-          QT_DEBUG_PLUGINS: "1"
         run: |
           python lancer_mecasim.py --test-gui 2>&1 | Select-Object -Last 40
           $code = $LASTEXITCODE
